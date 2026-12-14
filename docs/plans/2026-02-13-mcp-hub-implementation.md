@@ -556,7 +556,7 @@ git commit -m "feat: add Makefile with all management commands"
 ```markdown
 # MCP-Hub
 
-Централизованное управление MCP серверами через [MCPHub](https://github.com/samanhappy/mcphub).
+Centralized management of MCP servers through [MCPHub](https://github.com/samanhappy/mcphub).
 
 ## Quick Start
 

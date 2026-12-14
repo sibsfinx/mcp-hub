@@ -1,11 +1,11 @@
 # MCP-Hub
 
-Централизованный хаб MCP серверов для [Claude Code](https://docs.anthropic.com/en/docs/claude-code) и других AI-клиентов.
-Один процесс вместо десятка. Все настройки в git. Построен на [MCPHub](https://github.com/samanhappy/mcphub).
+A centralized hub of MCP servers for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and other AI clients.
+One process instead of a dozen. All settings in git. Built on [MCPHub](https://github.com/samanhappy/mcphub).
 
-## Проблема
+## The problem
 
-Стандартный подход — каждая сессия Claude Code запускает MCP серверы как stdio-процессы:
+The standard approach is for each Claude Code session to launch MCP servers as stdio processes:
 
 ```mermaid
 graph LR
@@ -17,20 +17,20 @@ graph LR
     S2 -->|stdio| G2[google]
 ```
 
-- **Дублирование процессов.** 5 сессий × 7 серверов = 35 процессов
-- **Медленный старт.** Каждый запуск сессии — 5-15 сек ожидания
-- **Настройки разбросаны.** `~/.claude.json`, systemd-юниты, разные конфиги
-- **Нет версионирования.** Изменил конфиг — перезапусти все сессии
+- **Duplicate processes.** 5 sessions × 7 servers = 35 processes
+- **Slow startup.** Every session start means a 5-15 second wait
+- **Scattered settings.** `~/.claude.json`, systemd units, assorted configs
+- **No versioning.** Change a config and you have to restart every session
 
-## Решение
+## The solution
 
-Один MCPHub-процесс держит все серверы. Сессии подключаются через SSE — мгновенно:
+A single MCPHub process holds all the servers. Sessions connect over SSE, instantly:
 
 ```mermaid
 graph LR
     S1[Claude Code #1] -->|SSE| HUB[MCPHub :9700]
     S2[Claude Code #2] -->|SSE| HUB
-    S3[Cursor / другой AI] -->|SSE| HUB
+    S3[Cursor / other AI] -->|SSE| HUB
     HUB -->|stdio| P[playwright]
     HUB -->|stdio| T[tavily]
     HUB -->|stdio| G[google_workspace]
@@ -41,53 +41,53 @@ graph LR
     HUB -->|stdio| D[docmost]
 ```
 
-- **Один набор процессов** на все сессии и всех AI-клиентов
-- **Мгновенное подключение** — серверы уже запущены
-- **Всё в git** — конфигурация версионируется, шарится с командой
-- **Один `make restart`** — и все сессии подхватили изменения
+- **One set of processes** for all sessions and all AI clients
+- **Instant connection** — the servers are already running
+- **Everything in git** — configuration is versioned and shared with the team
+- **One `make restart`** — and every session picks up the changes
 
 ## Quick Start
 
-1. Склонировать и установить:
+1. Clone and install:
    ```bash
    git clone git@github.com:dapi/mcp-hub.git
    cd mcp-hub
-   make install    # проверит Node.js, создаст .env
+   make install    # checks Node.js, creates .env
    ```
 
-2. Заполнить API-ключи в `.env`
+2. Fill in the API keys in `.env`
 
-3. Запустить:
+3. Start it:
    ```bash
-   make setup      # настроит автозапуск (systemd/launchd)
+   make setup      # configures autostart (systemd/launchd)
    make start
-   make open       # откроет dashboard
+   make open       # opens the dashboard
    ```
 
-4. Подключить серверы к клиенту:
+4. Connect the servers to your client:
    ```bash
-   make claude-install    # установит все серверы в Claude Code
-   make codex-install     # установит все серверы в Codex CLI
-   make cursor-install    # установит все серверы в Cursor
+   make claude-install    # installs all servers into Claude Code
+   make codex-install     # installs all servers into Codex CLI
+   make cursor-install    # installs all servers into Cursor
    ```
 
-5. Перезапустить сессию клиента (Claude/Codex)
+5. Restart your client session (Claude/Codex)
 
-## Миграция с отдельных MCP серверов
+## Migrating from standalone MCP servers
 
-Если MCP серверы запускаются через stdio или как отдельные systemd-сервисы:
+If your MCP servers run over stdio or as separate systemd services:
 
-### 1. Перенести конфиг сервера в mcp_settings.json
+### 1. Move the server config into mcp_settings.json
 
-Добавить сервер в `mcp_settings.json` (формат тот же что в stdio).
+Add the server to `mcp_settings.json` (same format as for stdio).
 
-### 2. Удалить старый stdio-сервер из Claude Code
+### 2. Remove the old stdio server from Claude Code
 
 ```bash
 claude mcp remove playwright
 ```
 
-### 3. Остановить systemd-сервис (если был)
+### 3. Stop the systemd service (if there was one)
 
 ```bash
 systemctl --user disable --now playwright-mcp
@@ -95,7 +95,7 @@ rm ~/.config/systemd/user/playwright-mcp.service
 systemctl --user daemon-reload
 ```
 
-### 4. Подключить все серверы через хаб
+### 4. Connect all servers through the hub
 
 ```bash
 make claude-install
@@ -103,42 +103,42 @@ make codex-install
 make cursor-install
 ```
 
-### 5. Перезапустить хаб
+### 5. Restart the hub
 
 ```bash
 make restart
 ```
 
-## Команды
+## Commands
 
-| Команда | Описание |
-|---------|----------|
-| `make install` | Проверить зависимости, создать .env |
-| `make install-deps` | Установить CLI-инструменты (himalaya, tgcli, gh) |
-| `make start` | Запустить MCPHub |
-| `make stop` | Остановить MCPHub |
-| `make restart` | Перезапустить MCPHub |
-| `make status` | Показать статус |
-| `make logs` | Показать логи |
-| `make setup` | Настроить автозапуск (systemd/launchd) |
-| `make unsetup` | Удалить автозапуск |
-| `make open` | Открыть dashboard |
-| `make claude-install` | Установить все MCP серверы в Claude Code |
-| `make claude-uninstall` | Удалить все MCP серверы из Claude Code |
-| `make codex-install` | Установить все MCP серверы в Codex CLI |
-| `make codex-uninstall` | Удалить все MCP серверы из Codex CLI |
-| `make codex-update` | Переустановить все MCP серверы в Codex CLI |
-| `make cursor-install` | Установить все MCP серверы в Cursor (`~/.cursor/mcp.json`) |
-| `make cursor-uninstall` | Удалить все MCP серверы из Cursor |
-| `make cursor-update` | Переустановить все MCP серверы в Cursor |
-| `make mcp-install` | Установить MCP серверы во все AI-клиенты |
-| `make mcp-reinstall` | Переустановить MCP серверы во все AI-клиенты |
-| `make install-telegram` | Установить mcp-telegram |
-| `make telegram-sign-in` | Авторизоваться в Telegram |
+| Command | Description |
+|---------|-------------|
+| `make install` | Check dependencies, create .env |
+| `make install-deps` | Install CLI tools (himalaya, tgcli, gh) |
+| `make start` | Start MCPHub |
+| `make stop` | Stop MCPHub |
+| `make restart` | Restart MCPHub |
+| `make status` | Show status |
+| `make logs` | Show logs |
+| `make setup` | Configure autostart (systemd/launchd) |
+| `make unsetup` | Remove autostart |
+| `make open` | Open the dashboard |
+| `make claude-install` | Install all MCP servers into Claude Code |
+| `make claude-uninstall` | Remove all MCP servers from Claude Code |
+| `make codex-install` | Install all MCP servers into Codex CLI |
+| `make codex-uninstall` | Remove all MCP servers from Codex CLI |
+| `make codex-update` | Reinstall all MCP servers in Codex CLI |
+| `make cursor-install` | Install all MCP servers into Cursor (`~/.cursor/mcp.json`) |
+| `make cursor-uninstall` | Remove all MCP servers from Cursor |
+| `make cursor-update` | Reinstall all MCP servers in Cursor |
+| `make mcp-install` | Install MCP servers into all AI clients |
+| `make mcp-reinstall` | Reinstall MCP servers in all AI clients |
+| `make install-telegram` | Install mcp-telegram |
+| `make telegram-sign-in` | Sign in to Telegram |
 
-## Добавление нового сервера
+## Adding a new server
 
-1. Добавить в `mcp_settings.json`:
+1. Add it to `mcp_settings.json`:
    ```json
    "my_server": {
      "command": "npx",
@@ -146,11 +146,11 @@ make restart
      "env": { "API_KEY": "${MY_API_KEY}" }
    }
    ```
-   > **Важно:** поле `"args"` обязательно, даже если пустое (`[]`)
+   > **Important:** the `"args"` field is required, even if it's empty (`[]`)
 
-2. Добавить переменные в `.env`
+2. Add the variables to `.env`
 
-3. Перезапустить хаб и обновить Claude Code:
+3. Restart the hub and update Claude Code:
    ```bash
    make restart
    make claude-install
@@ -158,44 +158,44 @@ make restart
    make cursor-install
    ```
 
-## CLI-инструменты
+## CLI tools
 
-Некоторые инструменты лучше использовать напрямую через CLI, а не через MCP-сервер. Причины:
+Some tools are better used directly through their CLI rather than through an MCP server. Why:
 
-- **Скорость** — прямой вызов CLI быстрее, чем маршрутизация через MCP
-- **Надёжность** — меньше промежуточных слоёв, меньше точек отказа
-- **Простота** — Claude Code вызывает их через Bash без дополнительной настройки
+- **Speed** — calling the CLI directly is faster than routing through MCP
+- **Reliability** — fewer intermediate layers, fewer points of failure
+- **Simplicity** — Claude Code calls them through Bash with no extra setup
 
-| Инструмент | Назначение | Установка |
-|-----------|-----------|-----------|
-| [himalaya](https://github.com/pimalaya/himalaya) | Email — чтение, отправка, управление | `cargo install himalaya` / `brew install himalaya` |
-| [tgcli](https://github.com/erayerdin/tgcli) | Telegram — отправка сообщений из CLI | `pip3 install tgcli` |
-| [gh](https://cli.github.com/) | GitHub — PR, issues, reviews, API | `apt install gh` / `brew install gh` |
+| Tool | Purpose | Installation |
+|------|---------|--------------|
+| [himalaya](https://github.com/pimalaya/himalaya) | Email — reading, sending, managing | `cargo install himalaya` / `brew install himalaya` |
+| [tgcli](https://github.com/erayerdin/tgcli) | Telegram — sending messages from the CLI | `pip3 install tgcli` |
+| [gh](https://cli.github.com/) | GitHub — PRs, issues, reviews, API | `apt install gh` / `brew install gh` |
 
-Установить все сразу:
+Install them all at once:
 
 ```bash
 make install-deps
 ```
 
-## Текущие серверы
+## Current servers
 
-| Сервер | Назначение | Требует ключ |
-|--------|-----------|-------------|
-| playwright | Браузер, скриншоты | — |
-| tavily | Веб-поиск | TAVILY_API_KEY |
+| Server | Purpose | Requires key |
+|--------|---------|--------------|
+| playwright | Browser, screenshots | — |
+| tavily | Web search | TAVILY_API_KEY |
 | google_workspace | Drive, Docs, Sheets | OAuth credentials |
-| telegram | Чтение сообщений | API_ID + API_HASH |
-| magic | UI-компоненты | MAGIC_API_KEY |
-| context7 | Документация библиотек | CONTEXT7_API_KEY |
-| smartbear | Bugsnag мониторинг | BUGSNAG_API_KEY |
-| docmost | Wiki/документация | DOCMOST_API_URL + credentials |
+| telegram | Reading messages | API_ID + API_HASH |
+| magic | UI components | MAGIC_API_KEY |
+| context7 | Library documentation | CONTEXT7_API_KEY |
+| smartbear | Bugsnag monitoring | BUGSNAG_API_KEY |
+| docmost | Wiki/documentation | DOCMOST_API_URL + credentials |
 
-## Платформы
+## Platforms
 
 - **Linux**: systemd --user
 - **macOS**: launchd
 
-## Лицензия
+## License
 
 MIT

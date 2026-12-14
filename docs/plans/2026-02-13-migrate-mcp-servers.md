@@ -1,21 +1,21 @@
-# План миграции MCP серверов в MCP-Hub
+# Plan for migrating MCP servers into MCP-Hub
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Перенести MCP серверы (telegram, tavily, playwright, google_workspace) в централизованное управление через MCP-Hub. Удалить отдельные systemd сервисы.
+**Goal:** Move the MCP servers (telegram, tavily, playwright, google_workspace) under central management through MCP-Hub. Remove the separate systemd services.
 
-**Не переносим:** ctags (остаётся как stdio в ~/.claude/mcp.json)
+**Not migrating:** ctags (stays as stdio in ~/.claude/mcp.json)
 
 ---
 
-## Task 1: Обновить mcp_settings.json
+## Task 1: Update mcp_settings.json
 
 **Files:**
 - Edit: `mcp_settings.json`
 
-**Step 1: Прочитать текущий mcp_settings.json**
+**Step 1: Read the current mcp_settings.json**
 
-**Step 2: Заменить содержимое на:**
+**Step 2: Replace its contents with:**
 
 ```json
 {
@@ -50,7 +50,7 @@
 }
 ```
 
-**Step 3: Проверить JSON валидность**
+**Step 3: Check that the JSON is valid**
 
 Run: `cat mcp_settings.json | python3 -m json.tool`
 
@@ -63,13 +63,13 @@ git commit -m "feat: add telegram, tavily, playwright, google_workspace MCP serv
 
 ---
 
-## Task 2: Обновить .env.example и .env
+## Task 2: Update .env.example and .env
 
 **Files:**
 - Edit: `.env.example`
 - Edit: `.env`
 
-**Step 1: Добавить в .env.example новые переменные:**
+**Step 1: Add the new variables to .env.example:**
 
 ```bash
 # Telegram MCP
@@ -83,15 +83,15 @@ GOOGLE_OAUTH_CLIENT_ID=your-client-id
 GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret
 ```
 
-**Step 2: Скопировать реальные значения в .env**
+**Step 2: Copy the real values into .env**
 
-Значения взять из:
+Take the values from:
 - TELEGRAM_BOT_TOKEN: `~/.claude/mcp.json` → mcpServers.telegram.env.TELEGRAM_BOT_TOKEN
 - TAVILY_API_KEY: `~/.claude/settings.json` → env.TAVILY_API_KEY
 - GOOGLE_OAUTH_CLIENT_ID: `~/.config/systemd/user/workspace-mcp.service` → Environment
 - GOOGLE_OAUTH_CLIENT_SECRET: `~/.config/systemd/user/workspace-mcp.service` → Environment
 
-**Step 3: Commit .env.example (НЕ .env!)**
+**Step 3: Commit .env.example (NOT .env!)**
 
 ```bash
 git add .env.example
@@ -100,43 +100,43 @@ git commit -m "feat: add environment variables for MCP servers"
 
 ---
 
-## Task 3: Остановить и удалить старые systemd сервисы
+## Task 3: Stop and remove the old systemd services
 
-**Step 1: Остановить сервисы**
+**Step 1: Stop the services**
 
 ```bash
 systemctl --user stop playwright-mcp workspace-mcp
 ```
 
-**Step 2: Отключить автозапуск**
+**Step 2: Disable autostart**
 
 ```bash
 systemctl --user disable playwright-mcp workspace-mcp
 ```
 
-**Step 3: Удалить unit файлы**
+**Step 3: Delete the unit files**
 
 ```bash
 rm ~/.config/systemd/user/playwright-mcp.service
 rm ~/.config/systemd/user/workspace-mcp.service
 ```
 
-**Step 4: Перезагрузить systemd**
+**Step 4: Reload systemd**
 
 ```bash
 systemctl --user daemon-reload
 ```
 
-**Step 5: Проверить что сервисы удалены**
+**Step 5: Check that the services are gone**
 
 Run: `systemctl --user list-units --type=service | grep -E "(playwright|workspace)"`
-Expected: Пусто
+Expected: Empty
 
 ---
 
-## Task 4: Запустить MCP-Hub и проверить
+## Task 4: Start MCP-Hub and verify
 
-**Step 1: Перезапустить MCP-Hub**
+**Step 1: Restart MCP-Hub**
 
 ```bash
 cd ~/code/mcp-hub
@@ -144,40 +144,40 @@ make stop
 make start
 ```
 
-**Step 2: Подождать запуска серверов**
+**Step 2: Wait for the servers to start**
 
 ```bash
 sleep 10
 ```
 
-**Step 3: Проверить статус**
+**Step 3: Check the status**
 
 ```bash
 make status
 ```
 
-**Step 4: Проверить что серверы доступны**
+**Step 4: Check that the servers are reachable**
 
 ```bash
 curl -s http://localhost:9700/api/servers | python3 -m json.tool
 ```
 
-Expected: Список серверов (telegram, tavily, playwright, google_workspace)
+Expected: A list of servers (telegram, tavily, playwright, google_workspace)
 
 ---
 
-## Task 5: Обновить ~/.claude/mcp.json
+## Task 5: Update ~/.claude/mcp.json
 
 **Files:**
 - Edit: `~/.claude/mcp.json`
 
-**Step 1: Создать backup**
+**Step 1: Create a backup**
 
 ```bash
 cp ~/.claude/mcp.json ~/.claude/mcp.json.backup
 ```
 
-**Step 2: Заменить содержимое на:**
+**Step 2: Replace its contents with:**
 
 ```json
 {
@@ -206,19 +206,19 @@ cp ~/.claude/mcp.json ~/.claude/mcp.json.backup
 }
 ```
 
-**Step 3: Проверить JSON валидность**
+**Step 3: Check that the JSON is valid**
 
 Run: `cat ~/.claude/mcp.json | python3 -m json.tool`
 
 ---
 
-## Task 6: Финальная проверка и push
+## Task 6: Final check and push
 
-**Step 1: Перезапустить Claude Code сессию**
+**Step 1: Restart the Claude Code session**
 
-Пользователь должен перезапустить Claude Code чтобы подхватить новый mcp.json
+The user needs to restart Claude Code so it picks up the new mcp.json
 
-**Step 2: Push изменений**
+**Step 2: Push the changes**
 
 ```bash
 cd ~/code/mcp-hub
@@ -231,23 +231,23 @@ git push origin master
 
 | Task | Description |
 |------|-------------|
-| 1 | Добавить MCP серверы в mcp_settings.json |
-| 2 | Добавить env переменные |
-| 3 | Удалить старые systemd сервисы |
-| 4 | Запустить MCP-Hub |
-| 5 | Обновить ~/.claude/mcp.json |
-| 6 | Финальная проверка и push |
+| 1 | Add MCP servers to mcp_settings.json |
+| 2 | Add env variables |
+| 3 | Remove the old systemd services |
+| 4 | Start MCP-Hub |
+| 5 | Update ~/.claude/mcp.json |
+| 6 | Final check and push |
 
 ## Rollback
 
-Если что-то пойдёт не так:
+If something goes wrong:
 
 ```bash
-# Восстановить mcp.json
+# Restore mcp.json
 cp ~/.claude/mcp.json.backup ~/.claude/mcp.json
 
-# Восстановить systemd сервисы (если нужно)
-# Unit файлы были в:
+# Restore the systemd services (if needed)
+# The unit files were at:
 # ~/.config/systemd/user/playwright-mcp.service
 # ~/.config/systemd/user/workspace-mcp.service
 ```

@@ -1,76 +1,76 @@
 # MCP-Hub
 
-Централизованный хаб для MCP серверов через MCPHub.
+A centralized hub for MCP servers, built on MCPHub.
 
-## Команды
+## Commands
 
 ```bash
-make start    # Запустить
-make stop     # Остановить
-make restart  # Перезапустить
-make status   # Статус
-make logs     # Логи
+make start    # Start
+make stop     # Stop
+make restart  # Restart
+make status   # Status
+make logs     # Logs
 ```
 
 ## .claude.json
 
-НИКОГДА не читай и не редактируй `.claude.json` напрямую. Используй `claude` CLI:
+NEVER read or edit `.claude.json` directly. Use the `claude` CLI:
 
 ```bash
-claude mcp add -s user -t http <name> <url>   # Добавить MCP сервер
-claude mcp remove -s user <name>              # Удалить MCP сервер
-claude mcp list                               # Показать серверы
+claude mcp add -s user -t http <name> <url>   # Add an MCP server
+claude mcp remove -s user <name>              # Remove an MCP server
+claude mcp list                               # List servers
 ```
 
-`CLAUDE_CONFIG_DIR` может указывать на нестандартный путь, и реальный `.claude.json` будет не в `~/.claude.json`.
+`CLAUDE_CONFIG_DIR` may point to a non-standard path, in which case the real `.claude.json` is not at `~/.claude.json`.
 
-## Важные настройки
+## Important settings
 
-### Systemd и mise
+### Systemd and mise
 
-Systemd не видит PATH из mise. В сервисе `/home/danil/.config/systemd/user/mcp-hub.service` нужна строка:
+Systemd does not see the PATH from mise. The service `/home/danil/.config/systemd/user/mcp-hub.service` needs this line:
 
 ```ini
 Environment="PATH=/home/danil/.local/share/mise/shims:/home/danil/.local/bin:/usr/local/bin:/usr/bin:/bin"
 ```
 
-После изменения: `systemctl --user daemon-reload && systemctl --user restart mcp-hub`
+After changing it: `systemctl --user daemon-reload && systemctl --user restart mcp-hub`
 
-## Управление MCP серверами
+## Managing MCP servers
 
-Два флага в `mcp_settings.json`:
-- `enabled` — запущен ли сервер в MCPHub (по умолчанию true)
-- `autoload` — регистрировать ли в Claude/Codex/Cursor при `make claude-install` / `codex-install` / `cursor-install`
+Two flags in `mcp_settings.json`:
+- `enabled` — whether the server runs in MCPHub (default: true)
+- `autoload` — whether to register it in Claude/Codex/Cursor on `make claude-install` / `codex-install` / `cursor-install`
 
 ```bash
-make servers              # Список серверов с флагами
-make enable  name=X       # Включить сервер в MCPHub + добавить в CLI
-make disable name=X       # Выключить сервер в MCPHub + убрать из CLI
-make attach  name=X       # Установить autoload + зарегистрировать в Claude/Codex/Cursor
-make detach  name=X       # Снять autoload + удалить из Claude/Codex/Cursor
-make claude-install       # Установить только autoload-серверы в Claude CLI
-make codex-install        # Установить только autoload-серверы в Codex CLI
-make cursor-install       # Установить только autoload-серверы в Cursor
+make servers              # List servers with their flags
+make enable  name=X       # Enable the server in MCPHub + add it to the CLI
+make disable name=X       # Disable the server in MCPHub + remove it from the CLI
+make attach  name=X       # Set autoload + register in Claude/Codex/Cursor
+make detach  name=X       # Unset autoload + remove from Claude/Codex/Cursor
+make claude-install       # Install only autoload servers into the Claude CLI
+make codex-install        # Install only autoload servers into the Codex CLI
+make cursor-install       # Install only autoload servers into Cursor
 ```
 
-НИКОГДА не редактируй `.claude.json` вручную — `CLAUDE_CONFIG_DIR` может указывать на другой путь.
+NEVER edit `.claude.json` by hand — `CLAUDE_CONFIG_DIR` may point to a different path.
 
-## Добавление нового MCP сервера
+## Adding a new MCP server
 
-1. Добавить в `mcp_settings.json` в секцию `mcpServers`
-   - ОБЯЗАТЕЛЬНО указать `"args": []` даже если аргументов нет (иначе MCPHub не создаст транспорт)
+1. Add it to `mcp_settings.json` under the `mcpServers` section
+   - You MUST specify `"args": []` even if there are no arguments (otherwise MCPHub won't create the transport)
 2. `make restart`
-3. `make claude-install` или `claude mcp add -s user -t http <имя> "http://localhost:9700/mcp/<имя>"`
-4. `make cursor-install` для добавления в Cursor
+3. `make claude-install` or `claude mcp add -s user -t http <name> "http://localhost:9700/mcp/<name>"`
+4. `make cursor-install` to add it to Cursor
 
-### URL-пути MCPHub
+### MCPHub URL paths
 
-- `/mcp/<group>` — Streamable HTTP (используется Claude Code с `-t http` и Cursor)
-- `/sse/<group>` — SSE-транспорт (legacy, НЕ использовать)
+- `/mcp/<group>` — Streamable HTTP (used by Claude Code with `-t http` and by Cursor)
+- `/sse/<group>` — SSE transport (legacy, do NOT use)
 
 ## Cursor
 
-Cursor хранит MCP конфигурацию в `~/.cursor/mcp.json`. Формат:
+Cursor stores its MCP configuration in `~/.cursor/mcp.json`. Format:
 
 ```json
 {
@@ -82,17 +82,17 @@ Cursor хранит MCP конфигурацию в `~/.cursor/mcp.json`. Фор
 }
 ```
 
-Используй `make cursor-install` для синхронизации — не редактируй файл вручную,
-так как `make cursor-install` перезапишет все серверы хаба.
+Use `make cursor-install` to sync — don't edit the file by hand,
+because `make cursor-install` overwrites all of the hub's servers.
 
-### Переменная PORT
+### The PORT variable
 
-MCPHub передаёт **все** env-переменные дочерним процессам (`...process.env`).
-`PORT=9700` из `.env` наследуется всеми серверами. Для google_workspace это вызывает
-конфликт портов (workspace-mcp поднимает OAuth callback на `PORT`).
-Решение: переопределить `PORT` в env секции google_workspace через `GOOGLE_OAUTH_PORT`.
+MCPHub passes **all** env variables to child processes (`...process.env`).
+`PORT=9700` from `.env` is inherited by every server. For google_workspace this causes
+a port conflict (workspace-mcp starts its OAuth callback on `PORT`).
+Fix: override `PORT` in the google_workspace env section via `GOOGLE_OAUTH_PORT`.
 
-### Зомби-процессы
+### Zombie processes
 
-`make stop` убивает orphan-процессы MCPHub. Если при `make restart` порт занят — вероятно,
-остался процесс от ручного запуска. `make stop` зачищает и их.
+`make stop` kills orphaned MCPHub processes. If the port is busy on `make restart`, there is
+probably a process left over from a manual start. `make stop` cleans those up too.
