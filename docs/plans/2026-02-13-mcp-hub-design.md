@@ -1,61 +1,61 @@
-# MCP-Hub: Дизайн системы управления MCP серверами
+# MCP-Hub: Design of an MCP server management system
 
-**Дата:** 2026-02-13
-**Репозиторий:** https://github.com/dapi/mcp-hub
+**Date:** 2026-02-13
+**Repository:** https://github.com/dapi/mcp-hub
 
-## Цель
+## Goal
 
-Создать репозиторий для централизованного управления MCP серверами через MCPHub с возможностью:
-- Хранить конфигурацию серверов в git (версионирование, шаринг с командой)
-- Управлять сервисом через Makefile (install, start, stop, setup)
-- Автозапуск при перезагрузке компьютера (Linux + macOS)
+Create a repository for centrally managing MCP servers through MCPHub, with the ability to:
+- Keep server configuration in git (versioning, sharing with the team)
+- Manage the service through a Makefile (install, start, stop, setup)
+- Start automatically when the computer reboots (Linux + macOS)
 
-## Требования
+## Requirements
 
-| Параметр | Значение |
+| Parameter | Value |
 |----------|----------|
-| Runtime | npx mcphub (нативный Node.js) |
-| Конфигурация | В репозитории (mcp_settings.json) |
-| Порт | 9700 |
-| Автозапуск Linux | systemctl --user |
-| Автозапуск macOS | launchd |
-| Секреты | .env (в .gitignore) |
-| Аутентификация MCP | Отключена (внутренняя сеть) |
+| Runtime | npx mcphub (native Node.js) |
+| Configuration | In the repository (mcp_settings.json) |
+| Port | 9700 |
+| Autostart on Linux | systemctl --user |
+| Autostart on macOS | launchd |
+| Secrets | .env (in .gitignore) |
+| MCP authentication | Disabled (internal network) |
 
-## Структура репозитория
+## Repository structure
 
 ```
 mcp-hub/
-├── Makefile                    # Главный интерфейс управления
-├── mcp_settings.json           # Конфигурация MCP серверов
-├── .env.example                # Шаблон переменных окружения
-├── .env                        # Секреты (в .gitignore)
+├── Makefile                    # Main management interface
+├── mcp_settings.json           # MCP server configuration
+├── .env.example                # Environment variable template
+├── .env                        # Secrets (in .gitignore)
 ├── .gitignore
 ├── README.md
-├── data/                       # Персистентные данные MCPHub
+├── data/                       # Persistent MCPHub data
 └── scripts/
-    ├── detect-platform.sh      # Определяет Linux/macOS
-    ├── setup-linux.sh          # Создает systemd user service
-    └── setup-macos.sh          # Создает launchd plist
+    ├── detect-platform.sh      # Detects Linux/macOS
+    ├── setup-linux.sh          # Creates the systemd user service
+    └── setup-macos.sh          # Creates the launchd plist
 ```
 
-## Makefile команды
+## Makefile commands
 
-| Команда | Описание |
+| Command | Description |
 |---------|----------|
-| `make install` | Проверяет Node.js, создает .env из .env.example |
-| `make start` | Запускает MCPHub в фоне |
-| `make stop` | Останавливает MCPHub |
+| `make install` | Checks Node.js, creates .env from .env.example |
+| `make start` | Starts MCPHub in the background |
+| `make stop` | Stops MCPHub |
 | `make restart` | stop + start |
-| `make status` | Показывает статус (running/stopped, PID, порт) |
-| `make logs` | Показывает логи MCPHub |
-| `make setup` | Настраивает автозапуск (systemd/launchd) |
-| `make unsetup` | Удаляет автозапуск |
-| `make open` | Открывает dashboard в браузере |
+| `make status` | Shows status (running/stopped, PID, port) |
+| `make logs` | Shows MCPHub logs |
+| `make setup` | Configures autostart (systemd/launchd) |
+| `make unsetup` | Removes autostart |
+| `make open` | Opens the dashboard in a browser |
 
-## Конфигурация
+## Configuration
 
-### mcp_settings.json (в git)
+### mcp_settings.json (in git)
 
 ```json
 {
@@ -72,7 +72,7 @@ mcp-hub/
 }
 ```
 
-### .env.example (в git)
+### .env.example (in git)
 
 ```bash
 # MCPHub Configuration
@@ -87,15 +87,15 @@ ADMIN_PASSWORD=changeme
 ENABLE_BEARER_AUTH=false
 ```
 
-### .env (в .gitignore)
+### .env (in .gitignore)
 
-Локальные секреты каждого разработчика.
+Each developer's local secrets.
 
-## Автозапуск
+## Autostart
 
 ### Linux (systemd --user)
 
-Файл: `~/.config/systemd/user/mcp-hub.service`
+File: `~/.config/systemd/user/mcp-hub.service`
 
 ```ini
 [Unit]
@@ -114,14 +114,14 @@ EnvironmentFile=/path/to/mcp-hub/.env
 WantedBy=default.target
 ```
 
-Управление:
-- `systemctl --user enable mcp-hub` - включить автозапуск
-- `systemctl --user start mcp-hub` - запустить
-- `systemctl --user status mcp-hub` - статус
+Management:
+- `systemctl --user enable mcp-hub` - enable autostart
+- `systemctl --user start mcp-hub` - start
+- `systemctl --user status mcp-hub` - status
 
 ### macOS (launchd)
 
-Файл: `~/Library/LaunchAgents/com.mcp-hub.plist`
+File: `~/Library/LaunchAgents/com.mcp-hub.plist`
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -154,44 +154,44 @@ WantedBy=default.target
 </plist>
 ```
 
-Управление:
-- `launchctl load ~/Library/LaunchAgents/com.mcp-hub.plist` - включить
-- `launchctl unload ...` - выключить
+Management:
+- `launchctl load ~/Library/LaunchAgents/com.mcp-hub.plist` - enable
+- `launchctl unload ...` - disable
 
-## Workflow для команды
+## Team workflow
 
-### Первоначальная настройка
+### Initial setup
 
 ```bash
 git clone git@github.com:dapi/mcp-hub.git
 cd mcp-hub
-make install      # Проверит Node.js, создаст .env
-make setup        # Настроит автозапуск
-make start        # Запустит MCPHub
-make open         # Откроет dashboard
+make install      # Checks Node.js, creates .env
+make setup        # Configures autostart
+make start        # Starts MCPHub
+make open         # Opens the dashboard
 ```
 
-### Добавление нового MCP сервера
+### Adding a new MCP server
 
 ```bash
-# Редактируем mcp_settings.json
+# Edit mcp_settings.json
 git add mcp_settings.json
 git commit -m "Add playwright MCP server"
 git push
 make restart
 ```
 
-### Синхронизация с командой
+### Syncing with the team
 
 ```bash
 git pull
 make restart
 ```
 
-### Подключение AI клиентов
+### Connecting AI clients
 
 ```
-http://localhost:9700/mcp             # Все серверы
-http://localhost:9700/mcp/{server}    # Конкретный сервер
-http://localhost:9700/mcp/{group}     # Группа серверов
+http://localhost:9700/mcp             # All servers
+http://localhost:9700/mcp/{server}    # A specific server
+http://localhost:9700/mcp/{group}     # A group of servers
 ```
